@@ -1,0 +1,35 @@
+{
+  "name": "knowledge-universe",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "next": "^15.5.29",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "22.10.7",
+    "@types/react": "19.0.7",
+    "@types/react-dom": "19.0.3",
+    "autoprefixer": "10.4.20",
+    "eslint": "9.18.0",
+    "eslint-config-next": "^15.5.29",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.23",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.7.3",
+    "vitest": "^2.1.9"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  }
+}

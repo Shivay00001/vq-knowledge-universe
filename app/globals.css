@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Self-hosted: the build machine blocks the font CDN, and the app must not call out after load. */
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/ebgaramond.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif Devanagari";
+  src: url("/fonts/devanagari.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-garamond: "EB Garamond";
+  --font-inter: "Inter";
+  --font-plex-mono: "IBM Plex Mono";
+  --font-deva: "Noto Serif Devanagari";
+  --ink: #0a1020;
+  --ink-2: #101830;
+  --line: #243052;
+  --parchment: #f2e8d5;
+  --muted: #9aa4bd;
+  --faint: #5c6784;
+  --gold: #c9a227;
+}
+
+html {
+  background: var(--ink);
+  color-scheme: dark;
+}
+
+body {
+  background: var(--ink);
+  color: var(--parchment);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+* {
+  min-width: 0;
+}
+
+::selection {
+  background: rgba(201, 162, 39, 0.28);
+  color: #f2e8d5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+input,
+select,
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* A personal note can be in any script. Keep the body face first, then fall
+   back to the Devanagari face so Hindi typed here is never a row of boxes. */
+textarea,
+input[type="text"],
+input[type="search"] {
+  font-family: var(--font-inter), var(--font-deva), system-ui, sans-serif;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.label {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.rule {
+  border-top: 1px solid var(--line);
+}
+
+.hairline-x {
+  background-image: linear-gradient(to right, var(--line), var(--line));
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+}
+
+.hairline-y {
+  background-image: linear-gradient(to bottom, var(--line), var(--line));
+  background-size: 1px 100%;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+}
+
+/* Hindi notes: one rule for family, line height and letter spacing so the
+   whole note is set in Devanagari, never part Latin and part fallback. */
+.note-hi {
+  font-family: var(--font-deva), "Noto Serif Devanagari", serif;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  font-feature-settings: "kern" 1, "liga" 1;
+  font-variant-ligatures: common-ligatures;
+  overflow-wrap: break-word;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.anim-page {
+  animation: fadeIn 120ms ease-out both;
+}
+
+.anim-sheet {
+  animation: fadeUp 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+mark {
+  background: rgba(201, 162, 39, 0.22);
+  color: #f2e8d5;
+  border-bottom: 1px solid rgba(201, 162, 39, 0.6);
+  padding: 0 1px;
+}
