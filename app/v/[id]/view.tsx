@@ -30,6 +30,13 @@ export function VolumeView({ volume }: { volume: Volume }) {
         </div>
         <h1 className="mt-2 font-serif text-[28px] font-semibold leading-[1.12]">{volume.title}</h1>
         <p className="mt-3 text-[14.5px] leading-relaxed text-muted">{volume.blurb}</p>
+        <div className="mt-4 border-l border-gold/30 pl-3 pr-2" data-testid="volume-overview">
+          <p className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-faint">Overview</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-parchment/90">{volume.overview.en}</p>
+          <p lang="hi" className="note-hi mt-2 text-[14px] leading-relaxed text-parchment/95 px-0 py-0">
+            {volume.overview.hi}
+          </p>
+        </div>
         <div className="mt-3 flex items-center gap-2">
           <Pill tone={status}>{statusLabels[status]}</Pill>
           {isCurrent ? (

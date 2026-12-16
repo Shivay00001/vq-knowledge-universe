@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { volumes, getVolume, chapterIndexToPart, totalChapters, groupName } from "@/data/volumes";
+import { volumeOverviews } from "@/data/volume-overviews";
 import { categories, countBranches, countMicro, countNodes, totals } from "@/data/categories";
 
 describe("volumes", () => {
@@ -35,6 +36,41 @@ describe("volumes", () => {
   it("names a group and totals the chapters", () => {
     expect(groupName("A")).toBe("Physical Reality");
     expect(totalChapters).toBeGreaterThan(400);
+  });
+});
+
+describe("volume overviews", () => {
+  it("gives all 40 volumes an English and a Hindi overview", () => {
+    expect(Object.keys(volumeOverviews)).toHaveLength(40);
+    for (const v of volumes) {
+      expect(v.overview.en.trim().length, `v${v.number} en`).toBeGreaterThanOrEqual(80);
+      expect(v.overview.hi.trim().length, `v${v.number} hi`).toBeGreaterThanOrEqual(80);
+    }
+  });
+
+  it("writes every Hindi overview in Devanagari with no Latin letters", () => {
+    for (const v of volumes) {
+      expect(/[\u0900-\u097F]/.test(v.overview.hi), `v${v.number} Devanagari`).toBe(true);
+      expect(/[A-Za-z]/.test(v.overview.hi), `v${v.number} Latin`).toBe(false);
+    }
+  });
+
+  it("keeps every overview a short summary of three to four sentences", () => {
+    for (const v of volumes) {
+      const enEnds = v.overview.en.match(/[.!?](?:\s|$)/g) ?? [];
+      const hiEnds = v.overview.hi.match(/[।!?]/g) ?? [];
+      expect(enEnds.length, `v${v.number} en sentences`).toBeGreaterThanOrEqual(3);
+      expect(enEnds.length, `v${v.number} en sentences`).toBeLessThanOrEqual(4);
+      expect(hiEnds.length, `v${v.number} hi sentences`).toBeGreaterThanOrEqual(3);
+      expect(hiEnds.length, `v${v.number} hi sentences`).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("never repeats the same overview text", () => {
+    const en = volumes.map((v) => v.overview.en);
+    const hi = volumes.map((v) => v.overview.hi);
+    expect(new Set(en).size).toBe(40);
+    expect(new Set(hi).size).toBe(40);
   });
 });
 

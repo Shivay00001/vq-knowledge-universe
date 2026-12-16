@@ -25,9 +25,11 @@ Every node gets a slug id built from its path: `a-cosmology-big-bang-theory`.
 - every subject has at least one branch;
 - every node id is unique across the whole tree;
 - every Hindi note key points at a real node;
-- notes cover all 16 domains and number at least 200.
+- every one of the 16 domains carries at least 40 real Hindi notes;
+- the whole note shelf numbers at least 640 notes.
 
-The app throws at build time if one of these breaks. A bad id cannot ship.
+The app throws at build time if one of these breaks. A bad id or a thin domain
+cannot ship.
 
 ### Volumes (`data/volumes-a.ts`, `data/volumes-b.ts`)
 
@@ -40,16 +42,26 @@ Volume   40 volumes, number 1–40, title, group A–F, blurb, parts
 Validation also runs at load: 40 volumes, Volume 1 with 12 parts and 70 unique
 chapters, every other volume with 10–14 unique chapters.
 
+Each volume also carries `overview: { en, hi }` from `data/volume-overviews.ts`,
+keyed by volume number. An overview is a 3 to 4 line summary written only from
+that volume's chapter list: no invented facts, papers or numbers. The volume
+page shows the English text and the Hindi text in Noto Serif Devanagari. The
+loader fails the build if any of volumes 1–40 has no overview, an English text
+under 80 characters, a Hindi text without Devanagari, or a Hindi text with
+Latin letters.
+
 ### Notes (`data/notes.ts`)
 
 ```
 Note = { text: string, lang: "hi" }   keyed by node id
 ```
 
-A Hindi note is optional. Most nodes have none. The seeded notes are short,
-plain sentences about the field; they invent no citation, paper, DOI or author.
-The note is rendered with `lang="hi"` in Noto Serif Devanagari, self-hosted, so
-the whole line — digits included — uses the Devanagari face.
+A Hindi note is optional per node, but the shelf is held to a floor: 640 notes
+in total and at least 40 in every domain (A–P), so each domain has real depth.
+The notes are short, plain sentences about the field; they invent no citation,
+paper, DOI or author. Most sit on real branches, a few on sub-fields. The note is
+rendered with `lang="hi"` in Noto Serif Devanagari, self-hosted, so the whole
+line — digits included — uses the Devanagari face.
 
 ### Personal notes (browser only)
 
@@ -131,14 +143,18 @@ map means adding seeds and links, not changing components.
 ## Tests
 
 `npm test` runs Vitest over the real data and the pure modules: tree lookup,
-search, note save/load/merge, corrupt storage, counters, volumes and the note
-corpus. `npm run test:e2e` runs one Playwright test of the main flow at
-390x844 — open a domain, open a branch, save a note, reload, read it back, hold
-the page button for five pages.
+search, note save/load/merge, corrupt storage, counters, volumes, volume
+overviews and the note corpus. `npm run test:e2e` runs one Playwright test of
+the main flow at 390x844 — open a domain, open a branch, save a note, reload,
+read it back, hold the page button for five pages.
 
 Rules the unit tests enforce: note ids resolve, note text is Devanagari and has
-no Latin letters (the font has none), no note text repeats, counters equal the
-data length, node ids are unique, corrupt storage returns empty.
+no Latin letters (the font has none), no note text repeats, every domain has at
+least 40 notes and the shelf at least 640, counters equal the data length, node
+ids are unique, corrupt storage returns empty. Volume tests require all 40
+overviews in English and Hindi, 3–4 sentences each, Devanagari-only Hindi, and
+no repeated text. The main e2e also checks that a seeded Hindi note renders in
+Noto Serif Devanagari inside 390px and that no page scrolls sideways.
 
 ## Security notes
 
@@ -149,7 +165,10 @@ data length, node ids are unique, corrupt storage returns empty.
 - No third-party runtime request: fonts are local files, there is no analytics,
   no CDN script and no external image.
 - No secrets in the repo. `npm audit --omit=dev` reports zero vulnerabilities on
-  the current lockfile (Next 15.5.29, postcss override 8.5.35).
+  the current lockfile (Next 15.5.29, postcss override 8.5.35). The dependency
+audit is re-run after every dependency or data change.
+- Volume overviews and notes are plain strings, rendered as React text. No data
+  field reaches `innerHTML`, `eval` or the DOM as markup.
 - The app has no backend, no auth, no cookies and no user input that reaches a
   server. The main risk is local data loss, which is why notes and counts share
   one versioned record.

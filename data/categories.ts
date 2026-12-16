@@ -142,18 +142,20 @@ for (const id of Object.keys(notes)) {
 
 export const notesCount = Object.keys(notes).length;
 
-// Every domain must carry at least one Hindi note, and the shelf of notes must
-// stay wide enough to be useful rather than decorative.
-const notedDomains = new Set<string>();
+// Every domain must carry at least 40 Hindi notes. A domain that falls short
+// fails the build, so the shelf cannot quietly lose depth.
+const notesByDomain: Record<string, number> = {};
 for (const c of categories) {
+  let n = 0;
   for (const s of c.subjects) {
+    if (notes[s.id]) n += 1;
     for (const br of s.branches) {
-      if (notes[br.id] || br.micro.some((m) => notes[m.id])) notedDomains.add(c.letter);
+      if (notes[br.id]) n += 1;
+      for (const m of br.micro) if (notes[m.id]) n += 1;
     }
   }
-  if (c.subjects.some((s) => notes[s.id])) notedDomains.add(c.letter);
+  notesByDomain[c.letter] = n;
+  if (n < 40) throw new Error(`Domain ${c.letter} has ${n} Hindi notes, needs at least 40`);
 }
-if (notedDomains.size !== 16) {
-  throw new Error(`Hindi notes must cover all 16 domains, found ${notedDomains.size}`);
-}
-if (notesCount < 200) throw new Error(`Hindi notes must number at least 200, found ${notesCount}`);
+export { notesByDomain };
+if (notesCount < 640) throw new Error(`Hindi notes must number at least 640, found ${notesCount}`);

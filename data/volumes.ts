@@ -1,15 +1,17 @@
 import { volumesA } from "./volumes-a";
 import { volumesB } from "./volumes-b";
+import { volumeOverviews, type VolumeOverview } from "./volume-overviews";
 import type { GroupId, VolumePart } from "./types";
 
 export type { GroupId } from "./types";
-
+export type { VolumeOverview } from "./types";
 export type Volume = {
   id: string;
   number: number;
   title: string;
   group: GroupId;
   blurb: string;
+  overview: VolumeOverview;
   chapters: string[];
   parts: VolumePart[];
 };
@@ -32,6 +34,7 @@ export const volumes: Volume[] = [...volumesA, ...volumesB]
       title: v.title,
       group: v.group,
       blurb: v.blurb,
+      overview: volumeOverviews[v.number] ?? { en: "", hi: "" },
       chapters,
       // Every volume is presented as parts; volumes without explicit parts have one part.
       parts: v.parts ?? [{ title: "Chapters", chapters }],
@@ -68,4 +71,17 @@ for (const v of volumes) {
   if (new Set(v.chapters).size !== v.chapters.length) {
     throw new Error(`Volume ${v.number} has duplicate chapter titles`);
   }
+  if (!v.overview.en || v.overview.en.length < 80) {
+    throw new Error(`Volume ${v.number} needs an English overview`);
+  }
+  if (!v.overview.hi || v.overview.hi.length < 80 || !/[\u0900-\u097F]/.test(v.overview.hi)) {
+    throw new Error(`Volume ${v.number} needs a Hindi overview`);
+  }
+  if (/[A-Za-z]/.test(v.overview.hi)) {
+    throw new Error(`Volume ${v.number} Hindi overview must not use Latin letters`);
+  }
+}
+const volumeNumbers = Object.keys(volumeOverviews).map(Number).sort((a, b) => a - b);
+if (volumeNumbers.length !== 40 || volumeNumbers.some((n, i) => n !== i + 1)) {
+  throw new Error("Overviews must cover volume numbers 1 to 40 in order");
 }

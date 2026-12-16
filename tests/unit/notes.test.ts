@@ -1,14 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { notes, noteFor } from "@/data/notes";
-import { categories, notesCount, totals } from "@/data/categories";
+import { categories, notesByDomain, notesCount, totals } from "@/data/categories";
 import { domainsWithNotes, findNode } from "@/lib/tree";
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 const LATIN = /[A-Za-z]/;
 
 describe("Hindi notes", () => {
-  it("holds at least 200 notes", () => {
-    expect(notesCount).toBeGreaterThanOrEqual(200);
+  it("holds at least 640 notes", () => {
+    expect(notesCount).toBeGreaterThanOrEqual(640);
+  });
+
+  it("gives every one of the 16 domains at least 40 notes", () => {
+    expect(Object.keys(notesByDomain)).toHaveLength(16);
+    for (const [letter, count] of Object.entries(notesByDomain)) {
+      expect(count, `domain ${letter}`).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it("derives the per-domain counts from the real tree, not from a typed number", () => {
+    for (const c of categories) {
+      let n = 0;
+      for (const s of c.subjects) {
+        if (notes[s.id]) n += 1;
+        for (const br of s.branches) {
+          if (notes[br.id]) n += 1;
+          for (const m of br.micro) if (notes[m.id]) n += 1;
+        }
+      }
+      expect(notesByDomain[c.letter]).toBe(n);
+    }
   });
 
   it("counts every note in the data file", () => {
