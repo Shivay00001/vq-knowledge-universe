@@ -41,7 +41,7 @@ export default function PipelinePage() {
         <button
           type="button"
           onClick={() => setPicker(true)}
-          className="min-h-[36px] border border-gold/60 px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-gold"
+          className="min-h-[44px] border border-gold/60 px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-gold"
         >
           Run a chapter
         </button>
@@ -75,7 +75,7 @@ export default function PipelinePage() {
                   <button
                     type="button"
                     onClick={() => copy(s.id, s.prompt)}
-                    className="mt-3 min-h-[36px] border border-line px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-parchment"
+                    className="mt-3 min-h-[44px] border border-line px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-parchment"
                   >
                     {copied === s.id ? "Copied" : "Copy prompt"}
                   </button>
@@ -101,7 +101,7 @@ export default function PipelinePage() {
               const v = getVolume(run.volumeId);
               return (
                 <li key={run.id} className="flex items-center gap-3 border-t border-line px-5 py-3">
-                  <Link href={`/pipeline/${run.volumeId}/${run.chapter}`} className="min-w-0 flex-1">
+                  <Link href={`/pipeline/${run.volumeId}/${run.chapter}`} className="flex min-h-[44px] min-w-0 flex-1 flex-col justify-center">
                     <div className="truncate text-[14.5px] text-parchment">
                       {v ? `Vol. ${v.number} · ` : ""}
                       {v?.chapters[run.chapter - 1] ?? `Chapter ${run.chapter}`}

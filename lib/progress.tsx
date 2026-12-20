@@ -13,6 +13,7 @@ import {
   defaultProgress,
   loadProgress,
   saveProgress,
+  setLastNoteIn,
   setNoteIn,
   touchStreak,
   type Progress,
@@ -31,7 +32,7 @@ export {
   readNote,
   todayPages,
 } from "./progress-core";
-export type { Progress, QueueItem, Run, VolumeStatus } from "./progress-core";
+export type { LastNote, Progress, QueueItem, Run, VolumeStatus } from "./progress-core";
 
 type Ctx = {
   progress: Progress;
@@ -51,6 +52,7 @@ type Ctx = {
   setStartDate: (date: string) => void;
   togglePhase: (id: string) => void;
   setNote: (nodeId: string, text: string) => void;
+  setLastNote: (node: { id: string }) => void;
   reset: () => void;
 };
 
@@ -88,6 +90,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const update = useCallback((fn: (p: Progress) => Progress) => {
     setProgress((p) => fn(p));
   }, []);
+
+  const setLastNote = useCallback(
+    (node: { id: string }) => update((p) => setLastNoteIn(p, node)),
+    [update],
+  );
 
   const value = useMemo<Ctx>(
     () => ({
@@ -173,9 +180,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       togglePhase: (id) =>
         update((p) => ({ ...p, phaseDone: { ...p.phaseDone, [id]: !p.phaseDone[id] } })),
       setNote: (nodeId, text) => update((p) => setNoteIn(p, nodeId, text)),
+      setLastNote,
       reset: () => setProgress(newDefault()),
     }),
-    [progress, ready, update],
+    [progress, ready, update, setLastNote],
   );
 
   if (!ready) {

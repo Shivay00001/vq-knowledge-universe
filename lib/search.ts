@@ -1,7 +1,9 @@
 import { categories, futureDomainList, countMicro } from "@/data/categories";
 import { volumes, groupName } from "@/data/volumes";
+import { chapterHref, noteHref } from "./flow";
 
 export type HitKind = "domain" | "branch" | "micro" | "volume" | "chapter";
+export type MatchField = "name" | "path" | "note";
 
 export type Hit = {
   id: string;
@@ -10,7 +12,14 @@ export type Hit = {
   path: string;
   href: string;
   chapter?: number;
+  categoryId?: string;
+  nodeId?: string;
+  hasNote?: boolean;
+  note?: string;
 };
+
+/** A hit plus the field that made it match, so the UI can say why. */
+export type MatchedHit = Hit & { matched: MatchField };
 
 export const searchIndex: Hit[] = (() => {
   const hits: Hit[] = [];
@@ -21,6 +30,7 @@ export const searchIndex: Hit[] = (() => {
       label: `${c.letter} · ${c.name}`,
       path: "Domain",
       href: `/u/${c.id}`,
+      categoryId: c.id,
     });
     for (const s of c.subjects) {
       for (const br of s.branches) {
@@ -29,7 +39,11 @@ export const searchIndex: Hit[] = (() => {
           kind: "branch",
           label: br.name,
           path: `${c.letter} · ${s.name}`,
-          href: `/u/${c.id}`,
+          href: noteHref(c.id, br.id),
+          categoryId: c.id,
+          nodeId: br.id,
+          hasNote: !!br.note,
+          note: br.note?.text,
         });
         for (const m of br.micro) {
           hits.push({
@@ -37,7 +51,11 @@ export const searchIndex: Hit[] = (() => {
             kind: "micro",
             label: m.name,
             path: `${s.name} · ${br.name}`,
-            href: `/u/${c.id}`,
+            href: noteHref(c.id, m.id),
+            categoryId: c.id,
+            nodeId: m.id,
+            hasNote: !!m.note,
+            note: m.note?.text,
           });
         }
       }
@@ -66,7 +84,7 @@ export const searchIndex: Hit[] = (() => {
         kind: "chapter",
         label: ch,
         path: `Volume ${v.number} · Chapter ${i + 1}`,
-        href: `/v/${v.id}`,
+        href: chapterHref(v.id, i + 1),
         chapter: i + 1,
       });
     });
@@ -83,21 +101,31 @@ export const indexCounts = {
   future: futureDomainList.length,
 };
 
-/** Pure matcher, so the index shape can be tested without the app. */
-export function matchIndex(index: Hit[], query: string, limit = 24): Record<HitKind, Hit[]> {
+/** Which field matched: name first, then path, then the Hindi note text. */
+export function matchField(hit: Hit, query: string): MatchField | null {
   const q = query.trim().toLowerCase();
-  const empty: Record<HitKind, Hit[]> = { domain: [], branch: [], micro: [], volume: [], chapter: [] };
+  if (!q) return null;
+  if (hit.label.toLowerCase().includes(q)) return "name";
+  if (hit.path.toLowerCase().includes(q)) return "path";
+  if (hit.note && hit.note.toLowerCase().includes(q)) return "note";
+  return null;
+}
+
+/** Pure matcher, so the index shape can be tested without the app. */
+export function matchIndex(index: Hit[], query: string, limit = 24): Record<HitKind, MatchedHit[]> {
+  const q = query.trim().toLowerCase();
+  const empty: Record<HitKind, MatchedHit[]> = { domain: [], branch: [], micro: [], volume: [], chapter: [] };
   if (q.length < 1) return empty;
   for (const hit of index) {
-    if (hit.label.toLowerCase().includes(q) || hit.path.toLowerCase().includes(q)) {
-      const bucket = empty[hit.kind];
-      if (bucket.length < limit) bucket.push(hit);
-    }
+    const matched = matchField(hit, q);
+    if (!matched) continue;
+    const bucket = empty[hit.kind];
+    if (bucket.length < limit) bucket.push({ ...hit, matched });
   }
   return empty;
 }
 
-export function searchAll(query: string, limit = 24): Record<HitKind, Hit[]> {
+export function searchAll(query: string, limit = 24): Record<HitKind, MatchedHit[]> {
   return matchIndex(searchIndex, query, limit);
 }
 

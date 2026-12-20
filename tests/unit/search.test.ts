@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { matchIndex, searchAll, totalHits, type Hit } from "@/lib/search";
+import { matchField, matchIndex, searchAll, totalHits, type Hit, type MatchedHit } from "@/lib/search";
+import { notes } from "@/data/notes";
 
 describe("search", () => {
   it("finds a branch by a partial name", () => {
@@ -51,5 +52,44 @@ describe("search", () => {
     expect(groups.branch).toHaveLength(1);
     expect(groups.branch[0].label).toBe("Quantum Optics");
     expect(groups.volume).toHaveLength(0);
+  });
+});
+
+describe("search reasons and deep links", () => {
+  const allHits = (query: string): MatchedHit[] => Object.values(searchAll(query, 50)).flat();
+
+  it("says the name matched first, then the path", () => {
+    const hit: Hit = { id: "1", kind: "branch", label: "Quantum Optics", path: "Physics · Optics", href: "/u/b" };
+    expect(matchField(hit, "quantum")).toBe("name");
+    expect(matchField(hit, "physics")).toBe("path");
+    expect(matchField(hit, "zzz")).toBeNull();
+    expect(matchField(hit, "   ")).toBeNull();
+  });
+
+  it("matches the text of a Hindi note and says so", () => {
+    const [id, note] = Object.entries(notes)[0];
+    const query = note.text.slice(0, 10);
+    const found = allHits(query).find((h) => h.nodeId === id);
+    expect(found).toBeDefined();
+    expect(found?.matched).toBe("note");
+    expect(found?.hasNote).toBe(true);
+    expect(found?.href).toBe(`/u/${id[0]}?note=${encodeURIComponent(id)}`);
+  });
+
+  it("links a branch result to its open note", () => {
+    const found = allHits("Big Bang Theory").find((h) => h.nodeId === "a-cosmology-big-bang-theory");
+    expect(found?.href).toBe("/u/a?note=a-cosmology-big-bang-theory");
+    expect(found?.hasNote).toBe(true);
+  });
+
+  it("links a chapter result to its row on the volume page", () => {
+    const found = allHits("plate tectonics").find((h) => h.kind === "chapter");
+    expect(found?.href).toMatch(/^\/v\/v\d+#ch-\d+$/);
+    expect(found?.matched).toBe("name");
+  });
+
+  it("tags a path match as a path match", () => {
+    const found = allHits("Meteorology").find((h) => h.matched === "path");
+    expect(found).toBeDefined();
   });
 });

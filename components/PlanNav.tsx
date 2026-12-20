@@ -8,7 +8,11 @@ const items = [
 
 export function PlanNav({ active }: { active: "hub" | "blueprint" | "timeline" | "settings" }) {
   return (
-    <nav aria-label="Plan sections" className="sticky top-0 z-30 border-y border-line bg-ink/95 backdrop-blur-sm">
+    <nav
+      aria-label="Plan sections"
+      className="sticky top-0 z-30 border-y border-line bg-ink/95 backdrop-blur-sm"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
       <ul className="flex">
         {items.map((it) => (
           <li key={it.href} className="flex-1">

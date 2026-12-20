@@ -78,7 +78,7 @@ export function RunView({ volume, chapter }: { volume: Volume; chapter: number }
                   <button
                     type="button"
                     onClick={() => copy(s.id, s.prompt)}
-                    className="min-h-[32px] font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint"
+                    className="min-h-[44px] px-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-faint"
                   >
                     {copied === s.id ? "Copied" : "Copy prompt"}
                   </button>
@@ -111,7 +111,7 @@ export function RunView({ volume, chapter }: { volume: Volume; chapter: number }
       <p className="px-5 py-6">
         <Link
           href="/today"
-          className="font-mono text-[10px] uppercase tracking-[0.1em] text-gold underline decoration-gold/30 underline-offset-4"
+          className="inline-flex min-h-[44px] items-center font-mono text-[10px] uppercase tracking-[0.1em] text-gold underline decoration-gold/30 underline-offset-4"
         >
           Back to today
         </Link>

@@ -63,7 +63,7 @@ function Block({ title, note, steps, copyId }: { title: string; note: string; st
         <button
           type="button"
           onClick={copy}
-          className="min-h-[40px] border border-line px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-parchment"
+          className="min-h-[44px] border border-line px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-parchment"
         >
           {copied ? "Copied" : "Copy full block as a prompt"}
         </button>

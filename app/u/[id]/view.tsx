@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Category } from "@/data/categories";
 import { useProgress } from "@/lib/progress";
 import { Sheet, SheetAction } from "@/components/Sheet";
 import { PageHeader } from "@/components/ui";
+import { findCategoryNode, noteHref, parseNoteParam, volumeOverviewHref, type NoteTarget } from "@/lib/flow";
 
-type Picked = { id: string; name: string; path: string; note?: { text: string; lang: "hi" } };
+type Picked = NoteTarget;
 
 export function CategoryView({
   category,
@@ -24,15 +25,80 @@ export function CategoryView({
   const [queued, setQueued] = useState(false);
   const [draft, setDraft] = useState("");
   const [savedNote, setSavedNote] = useState(false);
-  const { addToQueue, progress, setNote } = useProgress();
+  const { addToQueue, progress, setLastNote, setNote } = useProgress();
 
-  const openNode = (node: Picked) => {
+  // True when the open note added a history entry on top of the domain page.
+  const pushedRef = useRef(false);
+  const pickedRef = useRef<Picked | null>(null);
+  pickedRef.current = picked;
+  const notesRef = useRef(progress.notes);
+  notesRef.current = progress.notes;
+
+  const showNote = useCallback((node: Picked) => {
     setPicked(node);
-    setDraft(progress.notes[node.id] ?? "");
+    setDraft(notesRef.current[node.id] ?? "");
     setCopied(false);
     setQueued(false);
     setSavedNote(false);
+    setLastNote(node);
+  }, [setLastNote]);
+
+  const openNode = (node: Picked) => {
+    showNote(node);
+    const url = noteHref(category.id, node.id);
+    if (pickedRef.current) {
+      // Switching notes keeps one history entry for the open sheet.
+      window.history.replaceState({ kuNote: node.id }, "", url);
+    } else {
+      window.history.pushState({ kuNote: node.id }, "", url);
+      pushedRef.current = true;
+    }
   };
+
+  const closeNode = useCallback(() => {
+    if (pushedRef.current) {
+      pushedRef.current = false;
+      window.history.back();
+      return;
+    }
+    setPicked(null);
+    window.history.replaceState(null, "", `/u/${category.id}`);
+  }, [category.id]);
+
+  // Open a deep-linked note on load and keep the sheet in step with back/forward.
+  useEffect(() => {
+    const apply = (noteId: string | null, scroll: boolean) => {
+      if (!noteId) {
+        setPicked(null);
+        return;
+      }
+      const hit = findCategoryNode(category, noteId);
+      if (!hit) {
+        setPicked(null);
+        return;
+      }
+      setOpen((o) => ({ ...o, [hit.subjectId]: true }));
+      showNote(hit.node);
+      if (scroll) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            document.getElementById(`node-${hit.node.id}`)?.scrollIntoView({ block: "center" });
+          }),
+        );
+      }
+    };
+
+    const fromUrl = (scroll: boolean) => apply(parseNoteParam(window.location.search), scroll);
+    const onPop = () => {
+      const noteId = parseNoteParam(window.location.search);
+      if (!noteId) pushedRef.current = false;
+      fromUrl(false);
+    };
+
+    fromUrl(true);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [category, showNote]);
 
   const query = picked
     ? `"${picked.name}" — ${picked.path}. Find peer-reviewed sources with title, authors, year and DOI. Mark anything you cannot confirm as unverified.`
@@ -60,15 +126,22 @@ export function CategoryView({
 
   return (
     <main className="anim-page">
-      <div className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur-sm">
-        <div className="flex items-center gap-3 px-5 py-3">
-          <Link href="/" className="font-mono text-[11px] text-faint" aria-label="Back to Universe">
+      <div
+        className="sticky top-0 z-30 border-b border-line bg-ink/95 backdrop-blur-sm"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <div className="flex items-center gap-3 px-5 py-2">
+          <Link
+            href="/"
+            className="flex h-11 w-11 shrink-0 items-center justify-center font-mono text-[14px] text-faint"
+            aria-label="Back to Universe"
+          >
             ←
           </Link>
-          <span className="flex h-8 w-8 items-center justify-center border border-gold/50 font-mono text-[13px] text-gold">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-gold/50 font-mono text-[13px] text-gold">
             {category.letter}
           </span>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <h1 className="font-serif text-[20px] font-semibold leading-tight text-parchment">{category.name}</h1>
             <p className="mt-[1px] text-[12px] leading-tight text-muted">{category.blurb}</p>
           </div>
@@ -100,7 +173,7 @@ export function CategoryView({
                   {subject.branches.length}
                   {microCount ? ` · ${microCount}` : ""}
                 </span>
-                <span aria-hidden="true" className="w-3 font-mono text-[12px] text-faint">
+                <span aria-hidden="true" className="w-3 text-right font-mono text-[12px] text-faint">
                   {isOpen ? "−" : "+"}
                 </span>
               </button>
@@ -111,6 +184,8 @@ export function CategoryView({
                     <div key={branch.id} className="mt-2 first:mt-0">
                       <button
                         type="button"
+                        id={`node-${branch.id}`}
+                        data-node-id={branch.id}
                         onClick={() =>
                           openNode({
                             id: branch.id,
@@ -119,14 +194,14 @@ export function CategoryView({
                             note: branch.note,
                           })
                         }
-                        className="min-h-[32px] text-left text-[15px] leading-snug text-parchment/90"
+                        className="flex min-h-[44px] w-full scroll-mt-24 items-center py-1 text-left text-[15px] leading-snug text-parchment/90"
                       >
                         {branch.name}
                       </button>
                       {branch.note && (
                         <p
                           lang={branch.note.lang}
-                          className="note-hi mt-1 border-l border-gold/30 pl-3 pr-4 text-muted"
+                          className="note-hi mt-1 max-w-full border-l border-gold/30 pl-3 pr-2 text-muted"
                         >
                           {branch.note.text}
                         </p>
@@ -137,8 +212,10 @@ export function CategoryView({
                             <li key={m.id}>
                               <button
                                 type="button"
+                                id={`node-${m.id}`}
+                                data-node-id={m.id}
                                 onClick={() => openNode({ id: m.id, name: m.name, path: m.path, note: m.note })}
-                                className="min-h-[32px] py-[3px] text-left text-[13px] leading-snug text-muted"
+                                className="flex min-h-[44px] w-full scroll-mt-24 items-center py-1 text-left text-[13px] leading-snug text-muted"
                               >
                                 {m.name}
                               </button>
@@ -155,21 +232,29 @@ export function CategoryView({
         })}
       </div>
 
-      <p className="border-t border-line px-5 py-5 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
+      <div className="border-t border-line px-5 py-2">
         {volume ? (
-          <>
-            This domain maps to{" "}
-            <Link href={`/v/${volume.id}`} className="text-gold">
-              Volume {volume.number}: {volume.title}
-            </Link>
-          </>
+          <Link
+            href={volumeOverviewHref(volume.id)}
+            data-testid="volume-overview-link"
+            className="flex min-h-[44px] items-center justify-between gap-3 py-2 text-[13px] leading-snug text-muted"
+          >
+            <span>
+              This domain maps to <span className="text-gold">Volume {volume.number}: {volume.title}</span>
+            </span>
+            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-gold">Overview →</span>
+          </Link>
         ) : (
-          "Not yet mapped to a volume"
+          <p className="flex min-h-[44px] items-center font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
+            Not yet mapped to a volume
+          </p>
         )}
-      </p>
+      </div>
 
-      <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked?.name}>
-        <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-faint">{picked?.path}</p>
+      <Sheet open={!!picked} onClose={closeNode} title={picked?.name}>
+        <p className="break-words font-mono text-[10px] uppercase leading-relaxed tracking-[0.08em] text-faint">
+          {picked?.path}
+        </p>
         {picked?.note && (
           <div className="mt-4 border-l-2 border-gold/40 pl-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">Hindi note</p>
@@ -203,7 +288,7 @@ export function CategoryView({
               setNote(picked.id, draft);
               setSavedNote(true);
             }}
-            className="mt-2 flex min-h-[40px] w-full items-center justify-between border border-line px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-parchment active:bg-ink-2"
+            className="mt-2 flex min-h-[52px] w-full items-center justify-between border border-line px-3 font-mono text-[10px] uppercase tracking-[0.1em] text-parchment active:bg-ink-2"
           >
             <span>{savedNote ? "Note saved" : "Save note"}</span>
             <span aria-hidden="true" className="text-gold">

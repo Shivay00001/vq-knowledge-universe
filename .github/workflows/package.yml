@@ -1,0 +1,78 @@
+name: Build and package
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Install Chromium for icon rendering and e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Unit tests, lint, typecheck
+        run: |
+          npx tsc --noEmit
+          npm run lint
+          npx vitest run
+
+      - name: Restore release keystore from secrets (optional)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p signing
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > signing/release.keystore
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$PWD/signing/release.keystore" "$KEYSTORE_PASSWORD" "${KEY_ALIAS:-ku-release}" "$KEY_PASSWORD" \
+            > signing/keystore.properties
+          chmod 600 signing/keystore.properties signing/release.keystore
+
+      - name: Install Android SDK 35
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build web, extension, APK, Windows portable
+        run: npm run package:all
+
+      - name: E2E after packaging
+        run: npx playwright test
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: knowledge-universe-packages
+          path: |
+            artifacts/*.apk
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
+            artifacts/apk-signature.txt
+            artifacts/apk-badging.txt
+          if-no-files-found: error

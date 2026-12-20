@@ -56,6 +56,7 @@
 html {
   background: var(--ink);
   color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -134,12 +135,15 @@ input[type="search"]::-webkit-search-cancel-button {
   font-size: 15px;
   font-style: normal;
   font-weight: 400;
-  line-height: 1.85;
+  /* Room above and below for matras and half-forms; never clip them. */
+  line-height: 1.9;
   letter-spacing: 0.005em;
   text-transform: none;
   font-feature-settings: "kern" 1, "liga" 1;
   font-variant-ligatures: common-ligatures;
   overflow-wrap: break-word;
+  word-break: normal;
+  overflow: visible;
 }
 
 .no-scrollbar {

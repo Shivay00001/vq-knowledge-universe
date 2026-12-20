@@ -1,5 +1,6 @@
 // Pure progress logic: no React, no window. The provider and the tests both use it.
 import { volumes } from "@/data/volumes";
+import { findNode } from "./tree";
 import { addDays, dayKey } from "./dates";
 
 export const STORAGE_KEY = "ku.v1";
@@ -16,6 +17,15 @@ export type Run = {
 
 export type QueueItem = { id: string; label: string; path: string };
 
+/** The last note the reader opened. Small, derived from the real tree. */
+export type LastNote = {
+  id: string;
+  categoryId: string;
+  name: string;
+  path: string;
+  openedAt: string;
+};
+
 export type Progress = {
   version: 1;
   startDate: string;
@@ -28,6 +38,7 @@ export type Progress = {
   queue: QueueItem[];
   phaseDone: Record<string, boolean>;
   notes: Record<string, string>;
+  lastNote: LastNote | null;
 };
 
 /** The two calls the browser storage object must offer. Easy to fake in a test. */
@@ -52,6 +63,7 @@ export function defaultProgress(): Progress {
     queue: [],
     phaseDone: {},
     notes: {},
+    lastNote: null,
   };
 }
 
@@ -90,7 +102,36 @@ export function migrate(raw: unknown): Progress | null {
     queue: Array.isArray(raw.queue) ? (raw.queue as QueueItem[]) : [],
     phaseDone: isRecord(raw.phaseDone) ? (raw.phaseDone as Progress["phaseDone"]) : {},
     notes,
+    lastNote: sanitizeLastNote(raw.lastNote),
   };
+}
+
+/**
+ * Keep only a real branch or sub-field id. Name, path and domain come from the
+ * tree, not from storage, so a tampered or stale record cannot inject text.
+ */
+export function sanitizeLastNote(raw: unknown): LastNote | null {
+  if (!isRecord(raw) || typeof raw.id !== "string") return null;
+  const node = findNode(raw.id);
+  if (!node) return null;
+  return {
+    id: node.id,
+    categoryId: node.categoryId,
+    name: node.name,
+    path: node.path,
+    openedAt: typeof raw.openedAt === "string" ? raw.openedAt.slice(0, 40) : "",
+  };
+}
+
+/** Record the last opened note. An unknown id leaves progress unchanged. */
+export function setLastNoteIn(
+  progress: Progress,
+  node: { id: string },
+  openedAt = new Date().toISOString(),
+): Progress {
+  const lastNote = sanitizeLastNote({ id: node.id, openedAt });
+  if (!lastNote) return progress;
+  return { ...progress, lastNote };
 }
 
 /** Missing, corrupt or blocked storage returns null. It never throws. */

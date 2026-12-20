@@ -23,7 +23,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
     );
   }
 
-  const volume = category.volumeId ? getVolume(category.volumeId) : undefined;
+  // category.volumeId stores the volume number; volume ids are "v1".."v40".
+  const volume = category.volumeId ? getVolume(`v${category.volumeId}`) : undefined;
 
   return (
     <CategoryView

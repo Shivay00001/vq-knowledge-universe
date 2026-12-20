@@ -1,0 +1,11 @@
+{
+  "name": "ku-android-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor CLI used only to build the Android package. Kept out of the app dependencies so the app audit stays clean.",
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/cli": "6.2.4",
+    "@capacitor/core": "6.2.4"
+  }
+}

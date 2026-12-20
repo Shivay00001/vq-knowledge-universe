@@ -1,8 +1,10 @@
 # Knowledge Universe — design
 
 A mobile-first cockpit for a 40-volume, 105-book research project. The app is a
-static Next.js site with no backend and no accounts. All writing progress and all
-personal notes live in the browser, under one localStorage key.
+static Next.js site with no backend and no accounts. All writing progress,
+personal notes and the last opened note live in the browser, under one
+localStorage key (`ku.v1`). The normal build serves through `next start`;
+`npm run build:export` writes a static site to `out/` for static hosting.
 
 ## Data model
 
@@ -73,6 +75,52 @@ A personal note is the writer's text, saved in the same `ku.v1` record as the
 progress. `lib/progress-core.ts` handles it with pure functions
 (`setNoteIn`, `mergeNotes`, `readNote`), so it is testable without a browser.
 
+## Deep links and navigation
+
+Every page a reader can share is a plain URL that works on a static export.
+
+```
+/u/<letter>                  domain page
+/u/<letter>?note=<nodeId>    domain page with one branch or sub-field note open
+/v/<id>#overview             volume page, anchored at its English + Hindi overview
+/v/<id>#ch-<n>               volume page, anchored at chapter n
+/search?q=<query>            search page with the query in the URL
+```
+
+- **Note deep link.** `lib/flow.ts` builds and parses these links
+  (`noteHref`, `parseNoteParam`, `findCategoryNode`). On load, `CategoryView`
+  reads `?note=`, opens the subject that holds the node, opens the note sheet and
+  scrolls the node into view. An unknown or malformed id is ignored, so a stale
+  link never crashes a page.
+- **Back and forward.** Opening a note from the domain page pushes one history
+  entry (`pushState`). Switching to another note replaces that entry. Closing the
+  note calls `history.back()`, or `replaceState` when the reader arrived by deep
+  link. A `popstate` listener opens or closes the sheet to match the URL, so the
+  browser Back and Forward buttons move between domains, volumes, notes and
+  search results.
+- **Scroll position.** `Sheet` records `window.scrollY` when it opens and
+  restores it after it closes. Closing a note does not move the reader's place.
+- **Volume overviews.** Each volume page has an `#overview` block with its
+  English and Hindi overview and an “Overview ↓” link in the header. Every mapped
+  domain footer links straight to `/v/<id>#overview`. The domain-to-volume id is
+  derived from the volume number (`v1`..`v40`); a unit test checks all 15 mapped
+  domains resolve to a real volume.
+- **Continue reading.** The last opened note is stored as `progress.lastNote`.
+  The home tab shows a “Continue reading” card with its name, path, saved
+  personal note (if any) and an “Open note” link back to the deep link.
+
+## Search
+
+`lib/search.ts` builds one index over domains, branches, sub-fields, volumes and
+chapters. A branch or sub-field hit also carries its Hindi note text and node id;
+its result link is `/u/<letter>?note=<nodeId>`, so a tap lands on the note open.
+A chapter hit links to `/v/<id>#ch-<n>`. `matchField` reports why a hit matched:
+`name` first, then `path`, then the Hindi note text (`note`). Each result shows
+its kind, the match reason and whether it has a Hindi note; a note match shows
+the matched note line with the hit highlighted. The empty state explains what
+is searched and gives examples. The no-result state repeats the query and asks
+for a broader word. Queries are trimmed and capped at 120 characters.
+
 ## State flow of the five tabs
 
 ```
@@ -102,6 +150,53 @@ The five tabs are the only routes the writer needs. Every other page is a
 drill-down from one of them. Counting lives in `data/categories.ts`; search lives
 in `lib/search.ts`; tree lookup lives in `lib/tree.ts`. React never owns derived
 numbers.
+
+## Stored state (`ku.v1`)
+
+One versioned JSON record holds everything the reader owns:
+
+```
+version          1
+startDate        ISO day the plan starts
+currentVolumeId  last chosen volume id
+volumeStatus     volumeId -> none | researching | drafting | done
+chapterSteps     "volumeId:chapter" -> step ids ticked
+pagesByDay       day -> page count
+streak           { lastDay, count }
+runs             pipeline runs
+queue            research queue (max 12)
+phaseDone        timeline phase ticks
+notes            nodeId -> personal note text
+lastNote         { id, categoryId, name, path, openedAt } | null
+```
+
+`lastNote` is kept small and safe. `sanitizeLastNote` accepts only an id that
+exists in the real tree, takes `categoryId`, `name` and `path` from the tree
+instead of storage, and caps `openedAt` at 40 characters. A missing, corrupt or
+stale value becomes `null`; `setLastNoteIn` ignores unknown ids. All reads and
+writes go through `loadProgress` / `saveProgress`, each wrapped in `try`/`catch`.
+
+## Mobile behaviour
+
+- **Tap targets.** Every control is at least 44x44 px: tabs are 56 px tall,
+the search field and clear button are 44 px tall, branch and sub-field rows are
+44 px, note open/close/save and sheet actions are 44 to 52 px, volume status and
+sort buttons are 44 px, and back links use a 44 px box. The Playwright suite scans
+all links, buttons, inputs and selects on every page and fails on any target
+dunder 44 px.
+- **No sideways scroll.** The suite checks `scrollWidth` at 360, 390 and 430 px
+on every tab, the deepest note view, a volume page, pipeline and plan pages, and
+search results.
+- **Hindi text.** `.note-hi` uses Noto Serif Devanagari at 15 px with line-height
+1.9 and `overflow-wrap: break-word`, so matras are not clipped and long lines
+wrap inside 360 px. The e2e test checks the computed font and the line-height
+ratio, and checks that the note stays inside the viewport.
+- **Safe areas.** `viewportFit: "cover"` is set. The layout wrapper pads the top
+and bottom with `env(safe-area-inset-top)` / `env(safe-area-inset-bottom)`; the
+fixed tab bar pads the bottom, sticky headers and the note sheet pad the top.
+- **Reduced motion.** A `prefers-reduced-motion: reduce` rule turns every
+animation and transition down to 0.001 ms; an e2e test emulates the setting and
+checks the computed duration.
 
 ## Why this structure
 
@@ -143,25 +238,141 @@ map means adding seeds and links, not changing components.
 ## Tests
 
 `npm test` runs Vitest over the real data and the pure modules: tree lookup,
-search, note save/load/merge, corrupt storage, counters, volumes, volume
-overviews and the note corpus. `npm run test:e2e` runs one Playwright test of
-the main flow at 390x844 — open a domain, open a branch, save a note, reload,
-read it back, hold the page button for five pages.
+search, deep-link and flow helpers, note save/load/merge, corrupt storage,
+continue-reading state, counters, volumes, volume overviews and the note corpus.
+`npm run test:e2e` runs four Playwright tests at 390x844 (360x640 for the narrow
+check):
+
+1. **browse, long press, note, reload** — open a domain, open a branch, save a
+   note, reload with the note still open, hold the page button for five pages.
+2. **linked flow** — home -> domain -> volume overview -> back -> branch -> note,
+   browser back/forward on the note, reload on a note deep link, search by
+   Enter -> result reason -> clear -> no-result state -> Hindi note search -> open
+   note -> back to search -> home “Continue reading” -> open note.
+3. **mobile polish** — `scrollWidth` at 360, 390 and 430 px on 13 routes
+   including the deepest note view, a 44x44 px scan of every link, button, input
+   and select, tab bar and sheet controls, Hindi note font and line-height at
+   360 px, and scroll position kept across open/close.
+4. **reduced motion** — emulates `prefers-reduced-motion: reduce` and checks the
+   page animation duration.
+
+The suite saves screenshots to `shots/` (ignored by git) for visual review.
 
 Rules the unit tests enforce: note ids resolve, note text is Devanagari and has
 no Latin letters (the font has none), no note text repeats, every domain has at
 least 40 notes and the shelf at least 640, counters equal the data length, node
-ids are unique, corrupt storage returns empty. Volume tests require all 40
-overviews in English and Hindi, 3–4 sentences each, Devanagari-only Hindi, and
-no repeated text. The main e2e also checks that a seeded Hindi note renders in
-Noto Serif Devanagari inside 390px and that no page scrolls sideways.
+ids are unique, corrupt storage returns empty. Deep-link tests cover link
+building, `?note=` parsing (blank, encoded, capped), category node lookup and
+that all 15 mapped domains resolve to a real volume. Search tests cover the
+match reason (`name`, `path`, `note`), Hindi note matching and note/chapter deep
+links. Continue-reading tests cover recording a real node, ignoring a fake id,
+deriving name and path from the tree, dropping a corrupt `lastNote` on migrate
+and keeping the value through save/load. Volume tests require all 40 overviews
+in English and Hindi, 3–4 sentences each, Devanagari-only Hindi, and no repeated
+text. The e2e suite also checks that a seeded Hindi note renders in Noto Serif
+Devanagari inside 390px and that no page scrolls sideways.
+
+## Packaging and offline
+
+### PWA and service worker
+
+- `public/manifest.webmanifest` gives the app a name, standalone display, theme
+  colour, 192/512 icons, a maskable 512 icon and shortcuts to Volumes, Search
+  and Download. `app/layout.tsx` links the manifest and the touch icons.
+- `components/Pwa.tsx` registers `/sw.js` after load. Registration failure is
+  silent; the app still works online.
+- `public/sw.js` is the development/next-start worker. It precaches the seven
+  shell routes and uses network-first for navigations and cache-first for
+  `/_next/static/`, fonts and icons. A visited page therefore reloads offline.
+- `scripts/build-sw.mjs` runs after `npm run build:export` and writes a generated
+  `out/sw.js` that precaches the seven shell pages, every hashed JS/CSS file, the
+  local fonts, icons and the manifest. A domain or volume page caches on first
+  visit, so every opened page works offline and the install stays small.
+- The e2e suite checks the manifest, its icons, the CSP meta tag, a reload of a
+  visited page while the browser is offline, and the download page links.
+
+### Content Security Policy
+
+The static site carries a CSP meta tag from `app/layout.tsx`:
+
+```
+default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self';
+manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+```
+
+`unsafe-inline` is needed for the Next.js hydration scripts and the small inline
+styles. There is no remote script, style, font or image host; the app makes no
+third-party request. `frame-ancestors` is omitted because browsers ignore it in
+a meta tag; a host-level header can add it. The hosting proxy injects a
+Cloudflare analytics beacon into HTML; the CSP blocks it, which is the intended
+behaviour for a no-third-party app.
+
+### Installables
+
+| Package | How it is built | Output |
+| --- | --- | --- |
+| PWA | `npm run build:export`, deployed from `out/` | live site |
+| Chrome / Edge MV3 | `npm run package:extension` | `artifacts/KnowledgeUniverse-chrome-1.0.0.zip` |
+| Android APK | `npm run package:android` (Capacitor 6, SDK 35, AGP 8) | `artifacts/KnowledgeUniverse-1.0.0.apk` |
+| Windows portable | `npm run package:electron` (@electron/packager, win32 x64) | `artifacts/KnowledgeUniverse-1.0.0-windows-x64-portable.zip` |
+
+`npm run package:all` builds every package, writes `public/downloads/manifest.json`
+with size and SHA-256, copies hostable files (25 MB or less) into
+`public/downloads/`, and then rebuilds the static export so the files are served
+at `/downloads/<file>`. The `/download` page reads that manifest and shows the
+size, hash, install steps and a Download button for hosted files. Files over the
+limit stay in `artifacts/` and are listed as build-only.
+
+The Android build is a universal, minified release APK (R8 + resource shrinking),
+package id `site.freebuff.knowledgeuniverse`, versionCode 1, versionName 1.0.0,
+with an adaptive launcher icon. It is signed and checked with `apksigner verify`
+and `aapt dump badging`. The Electron app bundles the static export and serves it
+from a local 127.0.0.1 server, so absolute asset paths and the service worker
+behave as on the web. The MV3 extension has a popup, local icons and opens the
+live site; it requests no permissions and runs no remote code.
+
+`.github/workflows/package.yml` rebuilds all four packages on demand and on a
+`v*` tag, runs typecheck, lint, unit tests and e2e after packaging, and uploads
+the APK, the zips and the hashes.
+
+### Release keystore warning
+
+`signing/release.keystore` and `signing/keystore.properties` are git-ignored and
+never committed. The build generates a new RSA 2048 key the first time it runs
+and never prints the password. **Keep this keystore and its passwords safe and
+backed up.** Android only accepts an update signed with the same key; losing it
+means the package id can never be updated and must ship under a new id. Do not
+rotate the key for a normal update. The GitHub workflow can restore the key from
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD` secrets; without them it generates a throwaway key and the
+resulting APK cannot update an installed one.
+
+### Size limits
+
+Each hosted download must stay at or below 25 MB. The APK and the extension fit.
+The Windows Electron zip is about 111 MB, so it is built and hashed but not
+hosted; the download page lists it as build-only. The PWA itself is the site.
 
 ## Security notes
 
+Checked on 2026-12-17 before the commit: repository grep for `dangerouslySetInnerHTML`,
+`innerHTML`, `outerHTML`, `document.write`, `eval(`, `new Function`,
+`insertAdjacentHTML`, secrets (`api_key`, `token`, `secret`, `password`, private
+key headers, `ghp_`, `github_pat_`, `sk-`) and `localStorage` / `JSON.parse`.
+The only hits were documentation lines and ordinary shelf words such as
+“Trade Secrets” and “Tokens”.
+
 - No `dangerouslySetInnerHTML` anywhere. All text renders as React children.
 - No `eval` and no `new Function`.
-- Every storage read and write goes through `loadProgress` and `saveProgress`,
-  each wrapped in `try`/`catch`. Blocked or full storage degrades to memory.
+- `JSON.parse` runs in one place: inside the `try`/`catch` of `loadProgress`.
+  `localStorage` is reached in one place: inside the `try`/`catch` of
+  `browserStorage()` in `lib/progress.tsx`. Blocked or full storage degrades to
+  memory.
+- Deep-link parameters are parsed with `URLSearchParams` and capped (`note`
+  200 chars, `q` 120 chars). The note id must exist in the tree; unknown ids are
+  ignored. No query value reaches HTML, a URL attribute or script — only text
+  shown through React or a URL built with `encodeURIComponent`.
 - No third-party runtime request: fonts are local files, there is no analytics,
   no CDN script and no external image.
 - No secrets in the repo. `npm audit --omit=dev` reports zero vulnerabilities on

@@ -10,7 +10,9 @@ import {
   migrate,
   nextChapter,
   readNote,
+  sanitizeLastNote,
   saveProgress,
+  setLastNoteIn,
   setNoteIn,
   todayPages,
   touchStreak,
@@ -142,6 +144,72 @@ describe("personal notes", () => {
     expect(migrate("string")).toBeNull();
     expect(migrate(null)).toBeNull();
     expect(migrate([])).toBeNull();
+  });
+});
+
+describe("continue reading", () => {
+  const realId = "a-cosmology-big-bang-theory";
+
+  it("starts with no last note", () => {
+    expect(defaultProgress().lastNote).toBeNull();
+  });
+
+  it("records a real node with name and path taken from the tree", () => {
+    const p = setLastNoteIn(defaultProgress(), { id: realId }, "2026-12-17T10:00:00.000Z");
+    expect(p.lastNote).toEqual({
+      id: realId,
+      categoryId: "a",
+      name: "Big Bang Theory",
+      path: "Universe & Cosmos · Cosmology",
+      openedAt: "2026-12-17T10:00:00.000Z",
+    });
+  });
+
+  it("ignores a fake id and keeps the old value", () => {
+    const first = setLastNoteIn(defaultProgress(), { id: realId });
+    expect(setLastNoteIn(first, { id: "not-a-node" })).toBe(first);
+    expect(setLastNoteIn(defaultProgress(), { id: "not-a-node" }).lastNote).toBeNull();
+  });
+
+  it("does not trust name or path stored in the browser", () => {
+    const clean = sanitizeLastNote({
+      id: realId,
+      categoryId: "z",
+      name: "<b>injected</b>",
+      path: "fake · path",
+      openedAt: "x".repeat(200),
+    });
+    expect(clean).toEqual({
+      id: realId,
+      categoryId: "a",
+      name: "Big Bang Theory",
+      path: "Universe & Cosmos · Cosmology",
+      openedAt: "x".repeat(40),
+    });
+  });
+
+  it("drops a corrupt last note on migrate", () => {
+    for (const bad of [42, "note", [], {}, { id: 123 }, { id: "missing-node" }]) {
+      const p = migrate({ version: 1, lastNote: bad, notes: { ok: "fine" } });
+      expect(p?.lastNote).toBeNull();
+      expect(p?.notes).toEqual({ ok: "fine" });
+    }
+  });
+
+  it("survives a stored record with a wrong notes shape and a valid last note", () => {
+    const raw = JSON.stringify({ version: 1, notes: ["bad"], lastNote: { id: realId } });
+    const store = fakeStorage({ [STORAGE_KEY]: raw });
+    const p = loadProgress(store);
+    expect(p?.notes).toEqual({});
+    expect(p?.lastNote?.id).toBe(realId);
+    expect(p?.lastNote?.categoryId).toBe("a");
+  });
+
+  it("keeps the last note through save and load", () => {
+    const store = fakeStorage();
+    const p = setLastNoteIn(defaultProgress(), { id: realId });
+    expect(saveProgress(store, p)).toBe(true);
+    expect(loadProgress(store)?.lastNote?.name).toBe("Big Bang Theory");
   });
 });
 

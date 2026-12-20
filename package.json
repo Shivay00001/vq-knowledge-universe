@@ -5,6 +5,13 @@
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
+    "build:export": "KU_STATIC_EXPORT=1 next build && node scripts/build-sw.mjs",
+    "icons": "node scripts/render-icons.mjs",
+    "package:web": "bash scripts/package.sh web",
+    "package:extension": "bash scripts/package.sh extension",
+    "package:android": "bash scripts/package.sh android",
+    "package:electron": "bash scripts/package.sh electron",
+    "package:all": "bash scripts/package.sh all",
     "start": "next start -H 0.0.0.0 -p 3000",
     "lint": "next lint",
     "test": "vitest run",
@@ -16,18 +23,21 @@
     "react-dom": "19.0.0"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.1",
     "@playwright/test": "^1.66.0",
-    "@types/node": "22.10.7",
+    "@types/node": "^22.19.0",
     "@types/react": "19.0.7",
     "@types/react-dom": "19.0.3",
     "autoprefixer": "10.4.20",
-    "eslint": "9.18.0",
+    "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.23",
+    "sharp": "^0.35.6",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.3",
-    "vitest": "^2.1.9"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "postcss": "$postcss"

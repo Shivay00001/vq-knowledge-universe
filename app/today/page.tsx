@@ -54,7 +54,7 @@ export default function TodayPage() {
         <div className="mt-2 flex items-center gap-3">
           <Link
             href={`/pipeline/${volume.id}/${chapter}`}
-            className="font-mono text-[10px] uppercase tracking-[0.08em] text-gold underline decoration-gold/30 underline-offset-4"
+            className="inline-flex min-h-[44px] items-center font-mono text-[10px] uppercase tracking-[0.08em] text-gold underline decoration-gold/30 underline-offset-4"
           >
             {steps.length ? "Open the chapter run" : "Start this chapter"}
           </Link>

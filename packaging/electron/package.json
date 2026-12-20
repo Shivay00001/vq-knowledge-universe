@@ -1,0 +1,10 @@
+{
+  "name": "knowledge-universe",
+  "productName": "Knowledge Universe",
+  "version": "1.0.0",
+  "description": "Knowledge Universe — Impossible Research Book",
+  "main": "main.js",
+  "private": true,
+  "author": "Knowledge Universe",
+  "license": "UNLICENSED"
+}

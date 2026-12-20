@@ -48,7 +48,7 @@ export default function VolumesPage() {
               type="button"
               onClick={() => setSort(k)}
               aria-pressed={sort === k}
-              className={`min-h-[32px] px-2 font-mono text-[10px] uppercase tracking-[0.08em] ${
+              className={`min-h-[44px] px-3 font-mono text-[10px] uppercase tracking-[0.08em] ${
                 sort === k ? "text-gold" : "text-faint"
               }`}
             >
@@ -78,7 +78,7 @@ export default function VolumesPage() {
                       current ? "border-l-2 border-l-gold pl-[18px]" : ""
                     }`}
                   >
-                    <Link href={`/v/${v.id}`} className="flex flex-1 items-center gap-3">
+                    <Link href={`/v/${v.id}`} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3">
                       <span className="w-9 shrink-0 font-mono text-[12px] text-faint">
                         {String(v.number).padStart(3, "0")}
                       </span>
@@ -96,7 +96,7 @@ export default function VolumesPage() {
                         setStatus(v.id, order[(order.indexOf(status) + 1) % order.length])
                       }
                       aria-label={`Status of ${v.title}: ${statusLabels[status]}. Tap to change.`}
-                      className="shrink-0 py-2"
+                      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end py-2"
                     >
                       <Pill tone={status}>{statusLabels[status]}</Pill>
                     </button>

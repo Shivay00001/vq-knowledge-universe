@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Knowledge Universe</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        width: 300px;
+        margin: 0;
+        padding: 18px;
+        background: #0a1020;
+        color: #f2e8d5;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      header { display: flex; align-items: center; gap: 12px; }
+      img { width: 44px; height: 44px; border: 1px solid rgba(201, 162, 39, 0.5); }
+      h1 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+      p.sub { margin: 2px 0 0; color: #9aa4bd; font-size: 12px; font-style: italic; }
+      a.btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 44px; margin-top: 14px;
+        border: 1px solid #c9a227; color: #c9a227;
+        text-decoration: none; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      }
+      a.btn.primary { background: rgba(201, 162, 39, 0.12); }
+      a.btn.plain { border-color: #243052; color: #f2e8d5; }
+      p.meta { margin: 12px 0 0; color: #5c6784; font-size: 10px; line-height: 1.5; letter-spacing: 0.06em; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-128.png" alt="" />
+      <div>
+        <h1>Knowledge Universe</h1>
+        <p class="sub">Impossible Research Book</p>
+      </div>
+    </header>
+    <a class="btn primary" id="open-app" href="https://knowledge-universe-t1jtyz.freebuff.site/" target="_blank" rel="noopener">Open the book</a>
+    <a class="btn plain" id="open-volumes" href="https://knowledge-universe-t1jtyz.freebuff.site/v" target="_blank" rel="noopener">40 volumes</a>
+    <a class="btn plain" id="open-download" href="https://knowledge-universe-t1jtyz.freebuff.site/download" target="_blank" rel="noopener">Downloads</a>
+    <p class="meta">16 domains · 4,753 branches · 640 Hindi notes · works offline in the browser</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Knowledge Universe">
+  <rect width="512" height="512" fill="#0a1020"/>
+  <rect x="20" y="20" width="472" height="472" fill="none" stroke="#c9a227" stroke-width="6"/>
+  <path d="M120 168c44-16 94-10 136 18 42-28 92-34 136-18v196c-44-16-94-10-136 18-42-28-92-34-136-18V168z" fill="none" stroke="#f2e8d5" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M256 186v196" stroke="#c9a227" stroke-width="6"/>
+  <path d="M150 210h72M150 244h72M150 278h58M290 210h72M290 244h72M290 278h58" stroke="#9aa4bd" stroke-width="7" stroke-linecap="round"/>
+  <path d="M256 92l10 24 26 3-19 18 5 26-22-13-22 13 5-26-19-18 26-3 10-24z" fill="#c9a227"/>
+</svg>

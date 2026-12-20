@@ -1,0 +1,24 @@
+{
+  "name": "Knowledge Universe — Impossible Research Book",
+  "short_name": "Knowledge Universe",
+  "description": "A 40-volume, 16-domain research book browser with 640 Hindi notes. Works offline.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1020",
+  "theme_color": "#0a1020",
+  "lang": "en",
+  "categories": ["books", "education", "reference"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Volumes", "url": "/v" },
+    { "name": "Search", "url": "/search" },
+    { "name": "Download", "url": "/download" }
+  ]
+}

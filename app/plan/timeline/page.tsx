@@ -81,11 +81,16 @@ export default function TimelinePage() {
               aria-checked={!!progress.phaseDone[b.id]}
               aria-label={`Mark ${b.name} done`}
               onClick={() => togglePhase(b.id)}
-              className={`mt-[3px] flex h-[18px] w-[18px] shrink-0 items-center justify-center border font-mono text-[11px] ${
-                progress.phaseDone[b.id] ? "border-gold text-gold" : "border-faint text-transparent"
-              }`}
+              className="-m-3 flex h-11 w-11 shrink-0 items-center justify-center"
             >
-              ✓
+              <span
+                className={`flex h-[18px] w-[18px] items-center justify-center border font-mono text-[11px] ${
+                  progress.phaseDone[b.id] ? "border-gold text-gold" : "border-faint text-transparent"
+                }`}
+                aria-hidden="true"
+              >
+                ✓
+              </span>
             </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
