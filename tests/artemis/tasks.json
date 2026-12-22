@@ -1,0 +1,38 @@
+[
+  {
+    "id": "open",
+    "name": "Open the app",
+    "task": "Open Knowledge Universe from the Android home screen. Wait for the home screen and check that the title 'Knowledge Universe' is visible, the header shows 'Download', and the first domain row 'Universe & Cosmos' is shown. Report any crash dialog or blank page.",
+    "expect": "The home screen shows the title, the Download link and the domain list."
+  },
+  {
+    "id": "chapter-list",
+    "name": "Open a volume chapter list",
+    "task": "In Knowledge Universe, open the Volumes tab from the bottom bar. Open the volume called 'The Impossible Book' if it is shown as volume 1, otherwise open the first volume. Check that the chapter list is visible and that the page shows a chapter count. Report the volume title and the number of chapters you can see.",
+    "expect": "A volume page opens with parts or chapters listed."
+  },
+  {
+    "id": "read-note",
+    "name": "Read a Hindi note",
+    "task": "In Knowledge Universe, open the Universe tab. Tap 'Universe & Cosmos'. Tap 'Cosmology', then tap 'Big Bang Theory'. A note sheet opens. Check that the English note and a Hindi note are visible. Check that the Hindi text is readable and not a row of empty boxes. Close the sheet.",
+    "expect": "The note sheet shows an English note and a Hindi note in Devanagari."
+  },
+  {
+    "id": "search",
+    "name": "Search the shelf",
+    "task": "In Knowledge Universe, tap the search field on the home screen and type 'monsoon'. Press the search key. Check that at least one result appears, that each result shows a match reason such as 'matched in name' or 'matched in Hindi note', and that tapping the first result opens a note. Then go back.",
+    "expect": "Search returns results with a match reason and a result opens a note."
+  },
+  {
+    "id": "settings",
+    "name": "Change a setting",
+    "task": "In Knowledge Universe, open the Plan tab from the bottom bar. Open 'Settings'. Check that the page shows a start date field and a 'Reset progress' button. Do not reset. Go back to the Plan page.",
+    "expect": "Settings shows the start date and the reset control without a crash."
+  },
+  {
+    "id": "offline",
+    "name": "Read offline",
+    "task": "Turn on airplane mode on the Android device. Open Knowledge Universe. Confirm the home screen still loads and that you can open 'Universe & Cosmos' and read a note. Turn airplane mode off at the end.",
+    "expect": "The app opens and reading works with no network connection."
+  }
+]

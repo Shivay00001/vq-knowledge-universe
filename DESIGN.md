@@ -240,7 +240,7 @@ map means adding seeds and links, not changing components.
 `npm test` runs Vitest over the real data and the pure modules: tree lookup,
 search, deep-link and flow helpers, note save/load/merge, corrupt storage,
 continue-reading state, counters, volumes, volume overviews and the note corpus.
-`npm run test:e2e` runs four Playwright tests at 390x844 (360x640 for the narrow
+`npm run test:e2e` runs six Playwright tests at 390x844 (360x640 for the narrow
 check):
 
 1. **browse, long press, note, reload** — open a domain, open a branch, save a
@@ -314,7 +314,8 @@ behaviour for a no-third-party app.
 | --- | --- | --- |
 | PWA | `npm run build:export`, deployed from `out/` | live site |
 | Chrome / Edge MV3 | `npm run package:extension` | `artifacts/KnowledgeUniverse-chrome-1.0.0.zip` |
-| Android APK | `npm run package:android` (Capacitor 6, SDK 35, AGP 8) | `artifacts/KnowledgeUniverse-1.0.0.apk` |
+| Android APK | `npm run package:android` (Capacitor 6, compile/target SDK 37, AGP 9.1.1) | `artifacts/KnowledgeUniverse-1.1.0.apk` |
+| Android AAB | same build (`bundleRelease`) | `artifacts/KnowledgeUniverse-1.1.0.aab` |
 | Windows portable | `npm run package:electron` (@electron/packager, win32 x64) | `artifacts/KnowledgeUniverse-1.0.0-windows-x64-portable.zip` |
 
 `npm run package:all` builds every package, writes `public/downloads/manifest.json`
@@ -324,10 +325,12 @@ at `/downloads/<file>`. The `/download` page reads that manifest and shows the
 size, hash, install steps and a Download button for hosted files. Files over the
 limit stay in `artifacts/` and are listed as build-only.
 
-The Android build is a universal, minified release APK (R8 + resource shrinking),
-package id `site.freebuff.knowledgeuniverse`, versionCode 1, versionName 1.0.0,
-with an adaptive launcher icon. It is signed and checked with `apksigner verify`
-and `aapt dump badging`. The Electron app bundles the static export and serves it
+The Android build is a universal, minified release APK and AAB (R8 + resource
+shrinking), package id `site.freebuff.knowledgeuniverse`, versionCode 2,
+versionName 1.1.0, compileSdk/targetSdk 37, minSdk 26, with an adaptive launcher
+icon. Both are signed with the existing 1.0.0 key and checked with `apksigner`,
+`aapt`, `bundletool`, `jarsigner` and `keytool`. The manifest requests no
+permission: `INTERNET` is removed because the app is fully offline. The Electron app bundles the static export and serves it
 from a local 127.0.0.1 server, so absolute asset paths and the service worker
 behave as on the web. The MV3 extension has a popup, local icons and opens the
 live site; it requests no permissions and runs no remote code.
@@ -339,8 +342,8 @@ the APK, the zips and the hashes.
 ### Release keystore warning
 
 `signing/release.keystore` and `signing/keystore.properties` are git-ignored and
-never committed. The build generates a new RSA 2048 key the first time it runs
-and never prints the password. **Keep this keystore and its passwords safe and
+never committed. The build uses the existing RSA 2048 key, refuses to run without it, and never
+prints the password. **Keep this keystore and its passwords safe and
 backed up.** Android only accepts an update signed with the same key; losing it
 means the package id can never be updated and must ship under a new id. Do not
 rotate the key for a normal update. The GitHub workflow can restore the key from
@@ -350,9 +353,35 @@ resulting APK cannot update an installed one.
 
 ### Size limits
 
-Each hosted download must stay at or below 25 MB. The APK and the extension fit.
-The Windows Electron zip is about 111 MB, so it is built and hashed but not
-hosted; the download page lists it as build-only. The PWA itself is the site.
+Each hosted download must stay at or below 25 MB. The APK, the AAB, the old APK,
+the Play graphics and the extension fit. The Windows Electron zip is about
+111 MB, so it is built and hashed but not hosted; the download page lists it as
+build-only. The PWA itself is the site.
+
+### Google Play readiness
+
+- **SDK levels.** `android/app/build.gradle` states `compileSdk 37`,
+  `targetSdkVersion 37` and `minSdkVersion 26` directly, not only through
+  `variables.gradle`. AGP 9.1.1 and Gradle 9.3.1 are required for API 37.
+- **Signing.** APK and AAB use the same existing release key; the certificate
+  SHA-256 is unchanged from 1.0.0. The build stops if the key is missing, so a
+  second key cannot replace it by accident.
+- **Permissions.** The app asks for no permission. Capacitor serves the bundled
+  files inside the WebView, so no network socket is needed. AndroidX declares
+  one app-private signature permission; the check allows only that one.
+- **Privacy.** `/privacy` states in English and Hindi what is stored (progress,
+  notes and settings on the device) and what is sent (nothing). It matches the
+  Data safety answers in `docs/play-store/store-listing.md`.
+- **Store assets.** `docs/play-store/` holds the listing text, a 512 icon with no
+  alpha, a 1024×500 feature graphic and six 1080×1920 screenshots captured from
+  the built app. The site copies all of them under `/downloads/play-store/` and
+  the `/download` page shows the Play block.
+- **Download headers.** `deploy/ku-worker.mjs` serves the AAB as
+  `application/octet-stream` with `Content-Disposition: attachment`, and gives the
+  APK and ZIP their real types.
+- **On-device tests.** `tests/artemis/` holds six plain-English tasks for Google
+  Artemis and a runner with an SDK path and a CLI fallback. They need a real
+  device and a model key, and were not run here.
 
 ## Security notes
 

@@ -180,6 +180,8 @@ test("linked flow: deep links, back/forward, search, continue reading", async ({
 // Mobile polish: no sideways scroll at 360, 390 and 430; every tap target is at
 // least 44x44; Hindi notes stay readable.
 test("mobile polish: widths, tap targets, Hindi note", async ({ page }) => {
+  // Three widths over 15 routes, plus the deep note and tap-target scans.
+  test.setTimeout(120_000);
   const paths = [
     "/",
     "/v",
@@ -194,6 +196,8 @@ test("mobile polish: widths, tap targets, Hindi note", async ({ page }) => {
     "/u/a",
     "/u/a?note=a-history-of-astronomy-ancient-astronomy",
     "/search?q=theory",
+    "/privacy",
+    "/download",
   ];
 
   for (const width of [360, 390, 430]) {
@@ -330,6 +334,24 @@ test("download page lists artifacts and hosted links return 200", async ({ page 
   await expect(page).toHaveURL(/\/download$/);
   await expect(page.locator("main")).toContainText("Install the app");
   await expect(page.getByTestId("download-list").locator("li").first()).toBeVisible();
+
+  // The Play block shows the signed APK and AAB, the graphics and the listing.
+  const playBlock = page.getByTestId("play-store-block");
+  await expect(playBlock).toBeVisible();
+  await expect(playBlock).toContainText("Google Play build");
+  await expect(playBlock).toContainText("site.freebuff.knowledgeuniverse");
+  await expect(playBlock).toContainText("1.1.0 (2)");
+  await expect(playBlock.locator("img").first()).toBeVisible();
+  await expect(playBlock.locator('a[href$=".aab"]')).toBeVisible();
+  await expect(playBlock.locator('a[href$=".apk"]').first()).toBeVisible();
+  const privacyLink = playBlock.getByRole("link", { name: /Privacy policy/ });
+  await privacyLink.click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.locator("main")).toContainText("What the app stores");
+  await expect(page.locator("main")).toContainText("ऐप क्या रखता है");
+  await expect(page.locator("main")).toContainText("Nothing. There is no server");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/download$/);
   const links = page.getByTestId("download-list").locator("a[download]");
   const count = await links.count();
   for (let i = 0; i < count; i += 1) {

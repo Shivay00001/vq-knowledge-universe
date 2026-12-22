@@ -1,7 +1,7 @@
 // Offline shell. The static export replaces this file with a generated version
 // that also precaches every exported page (see scripts/build-sw.mjs).
 const VERSION = "ku-shell-v1";
-const APP_SHELL = ["/", "/v", "/today", "/pipeline", "/plan", "/search", "/download"];
+const APP_SHELL = ["/", "/v", "/today", "/pipeline", "/plan", "/search", "/download", "/privacy"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

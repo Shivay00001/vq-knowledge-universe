@@ -72,9 +72,19 @@ export function SearchField({
               type="button"
               onClick={() => setValue("")}
               aria-label="Clear search"
-              className="flex h-11 w-11 shrink-0 items-center justify-center font-mono text-[11px] text-faint"
+              className="flex h-11 w-11 shrink-0 items-center justify-center text-faint"
             >
-              ✕
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className="h-[12px] w-[12px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              >
+                <path d="M3 3l10 10M13 3L3 13" />
+              </svg>
             </button>
           )}
         </div>

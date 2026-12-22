@@ -39,14 +39,17 @@ jobs:
           npm run lint
           npx vitest run
 
-      - name: Restore release keystore from secrets (optional)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: Restore the existing release keystore from secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Add ANDROID_KEYSTORE_BASE64 and the password secrets. A release build must use the existing key." >&2
+            exit 1
+          fi
           mkdir -p signing
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > signing/release.keystore
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
@@ -54,12 +57,15 @@ jobs:
             > signing/keystore.properties
           chmod 600 signing/keystore.properties signing/release.keystore
 
-      - name: Install Android SDK 35
+      - name: Install Android SDK 37 and bundletool
         run: |
           yes | sdkmanager --licenses > /dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          mkdir -p /tmp/dl
+          curl -fsSLo /tmp/dl/bundletool.jar \
+            https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
 
-      - name: Build web, extension, APK, Windows portable
+      - name: Build web, extension, signed APK + AAB, Windows portable
         run: npm run package:all
 
       - name: E2E after packaging
@@ -71,8 +77,14 @@ jobs:
           name: knowledge-universe-packages
           path: |
             artifacts/*.apk
+            artifacts/*.aab
             artifacts/*.zip
             artifacts/SHA256SUMS.txt
             artifacts/apk-signature.txt
             artifacts/apk-badging.txt
+            artifacts/apk-permissions.txt
+            artifacts/aab-validate.txt
+            artifacts/aab-manifest.txt
+            artifacts/aab-jarsigner.txt
+            artifacts/aab-certificate.txt
           if-no-files-found: error

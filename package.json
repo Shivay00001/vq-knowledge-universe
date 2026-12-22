@@ -7,6 +7,8 @@
     "build": "next build",
     "build:export": "KU_STATIC_EXPORT=1 next build && node scripts/build-sw.mjs",
     "icons": "node scripts/render-icons.mjs",
+    "play:assets": "node scripts/play-assets.mjs",
+    "play:screenshots": "node scripts/play-screenshots.mjs",
     "package:web": "bash scripts/package.sh web",
     "package:extension": "bash scripts/package.sh extension",
     "package:android": "bash scripts/package.sh android",

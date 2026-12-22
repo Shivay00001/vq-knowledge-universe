@@ -1,0 +1,13 @@
+{
+  "entrypoint": "ku-worker.mjs",
+  "compatibilityDate": "2026-12-01",
+  "modules": [
+    {
+      "name": "ku-worker.mjs",
+      "type": "esm",
+      "path": "deploy/ku-worker.mjs"
+    }
+  ],
+  "assetsDirectory": "out",
+  "spa": true
+}

@@ -23,7 +23,7 @@ walk(OUT);
 
 // The reading shell. Other pages cache on first visit through network-first
 // navigation, so the install stays small and quick on a phone connection.
-const pages = ["/", "/v", "/today", "/pipeline", "/plan", "/search", "/download"];
+const pages = ["/", "/v", "/today", "/pipeline", "/plan", "/search", "/download", "/privacy"];
 
 const assets = files
   .filter(
